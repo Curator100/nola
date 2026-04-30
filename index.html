@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Collection Hub</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f1923">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Collection Hub">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f1923;
+    --surface: #162030;
+    --border: #1e3045;
+    --accent: #00c9a7;
+    --accent2: #0084ff;
+    --text: #e8f0f7;
+    --muted: #5a7a99;
+    --danger: #ff4757;
+    --card: #192736;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* Install Banner */
+  #install-bar {
+    position: fixed; top: 0; left: 0; right: 0;
+    background: linear-gradient(90deg, #00c9a7, #0084ff);
+    color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    gap: 12px; padding: 10px 16px; z-index: 999;
+    font-size: 13px; font-weight: 600;
+  }
+  #install-bar button {
+    background: #fff; color: #0f1923;
+    border: none; border-radius: 20px;
+    padding: 5px 14px; font-weight: 700; cursor: pointer;
+    font-family: 'Sora', sans-serif; font-size: 12px;
+  }
+  #install-bar .close-btn {
+    background: transparent; color: #fff;
+    border: 1px solid rgba(255,255,255,0.4); border-radius: 20px;
+    padding: 4px 10px; cursor: pointer;
+    font-family: 'Sora', sans-serif; font-size: 12px;
+  }
+
+  .page { width: 100%; max-width: 420px; padding: 0 20px 40px; }
+
+  /* AUTH SCREEN */
+  #auth-screen {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    min-height: 100vh; width: 100%; padding: 20px;
+  }
+  .logo-ring {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, #00c9a7, #0084ff);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px; margin-bottom: 24px;
+    box-shadow: 0 0 40px rgba(0,201,167,0.3);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 40px rgba(0,201,167,0.3); }
+    50% { box-shadow: 0 0 60px rgba(0,201,167,0.5); }
+  }
+  h1.brand { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 6px; }
+  .brand-sub { color: var(--muted); font-size: 13px; margin-bottom: 32px; }
+
+  /* Auth tabs */
+  .auth-tabs {
+    display: flex; gap: 0; width: 100%; max-width: 380px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 4px; margin-bottom: 16px;
+  }
+  .auth-tab {
+    flex: 1; padding: 10px; text-align: center;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    border-radius: 10px; color: var(--muted); transition: all 0.2s;
+    border: none; background: transparent; font-family: 'Sora', sans-serif;
+  }
+  .auth-tab.active {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #fff;
+  }
+
+  .auth-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px 24px; width: 100%; max-width: 380px;
+    display: none;
+  }
+  .auth-card.active { display: block; }
+
+  label { display: block; font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 13px 16px; color: var(--text);
+    font-family: 'Sora', sans-serif; font-size: 15px;
+    transition: border-color 0.2s; margin-bottom: 16px;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+  .btn-primary {
+    width: 100%; padding: 14px; border: none; border-radius: 12px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #fff; font-family: 'Sora', sans-serif;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn-primary:active { transform: scale(0.98); opacity: 0.9; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .err-msg {
+    background: rgba(255,71,87,0.12); border: 1px solid rgba(255,71,87,0.3);
+    border-radius: 10px; padding: 10px 14px;
+    color: #ff8a96; font-size: 13px; margin-top: 12px; display: none;
+  }
+  .success-msg {
+    background: rgba(0,201,167,0.1); border: 1px solid rgba(0,201,167,0.3);
+    border-radius: 10px; padding: 10px 14px;
+    color: var(--accent); font-size: 13px; margin-top: 12px; display: none;
+  }
+
+  /* MAIN APP SCREEN */
+  #app-screen { display: none; width: 100%; padding-bottom: 60px; }
+
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 16px 20px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(10px);
+  }
+  .topbar-title { font-size: 17px; font-weight: 700; }
+  .logout-btn {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); border-radius: 8px; padding: 6px 12px;
+    font-size: 12px; cursor: pointer; font-family: 'Sora', sans-serif;
+  }
+
+  .section { padding: 24px 20px 0; }
+  .section-title {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 14px;
+  }
+
+  .loc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 8px; }
+  .loc-card {
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 14px; padding: 18px 10px;
+    text-align: center; cursor: pointer; transition: all 0.2s;
+    position: relative;
+  }
+  .loc-card:active { transform: scale(0.95); }
+  .loc-card.selected {
+    border-color: var(--accent);
+    background: rgba(0,201,167,0.08);
+  }
+  .loc-letter {
+    font-size: 28px; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    display: block; margin-bottom: 4px;
+  }
+  .loc-name { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .loc-card.selected .loc-name { color: var(--accent); }
+  .check-badge {
+    position: absolute; top: 6px; right: 6px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--accent); display: none;
+    align-items: center; justify-content: center; font-size: 9px;
+  }
+  .loc-card.selected .check-badge { display: flex; }
+
+  .save-loc-btn {
+    width: 100%; margin-top: 12px; padding: 12px;
+    border: 1px solid var(--accent); border-radius: 12px;
+    background: transparent; color: var(--accent);
+    font-family: 'Sora', sans-serif; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .save-loc-btn:hover { background: rgba(0,201,167,0.08); }
+
+  .status-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px; margin-top: 16px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .status-icon { font-size: 28px; }
+  .status-info { flex: 1; }
+  .status-title { font-size: 14px; font-weight: 600; margin-bottom: 3px; }
+  .status-desc { font-size: 12px; color: var(--muted); }
+  .notif-toggle {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 12px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    font-family: 'Sora', sans-serif; color: var(--text);
+    white-space: nowrap;
+  }
+  .notif-toggle.active {
+    background: rgba(0,201,167,0.1);
+    border-color: var(--accent); color: var(--accent);
+  }
+
+  .notif-feed { margin-top: 16px; }
+  .notif-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 14px 16px; margin-bottom: 10px;
+    display: flex; gap: 12px; align-items: flex-start;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .notif-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); flex-shrink: 0; margin-top: 4px;
+  }
+  .notif-text { font-size: 13px; line-height: 1.5; }
+  .notif-time { font-size: 11px; color: var(--muted); margin-top: 3px; font-family: 'JetBrains Mono', monospace; }
+
+  .empty-feed {
+    text-align: center; padding: 30px 20px; color: var(--muted); font-size: 13px;
+  }
+  .empty-feed .big-icon { font-size: 36px; margin-bottom: 10px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--accent); color: #0f1923; font-weight: 700;
+    padding: 12px 24px; border-radius: 100px; font-size: 13px; z-index: 9999;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.err { background: var(--danger); color: #fff; }
+
+  .divider { height: 1px; background: var(--border); margin: 24px 20px 0; }
+
+  .user-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,201,167,0.1); border: 1px solid rgba(0,201,167,0.2);
+    border-radius: 100px; padding: 4px 12px; font-size: 12px; color: var(--accent);
+    margin-bottom: 20px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Install Bar — always visible if installable -->
+<div id="install-bar" style="display:none">
+  📲 Install this app for notifications!
+  <button id="install-btn">Install</button>
+  <button class="close-btn" id="close-install">✕</button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- AUTH SCREEN (login + signup) -->
+<div id="auth-screen">
+  <div class="logo-ring">📦</div>
+  <h1 class="brand">Collection Hub</h1>
+  <p class="brand-sub">Get notified when your collection arrives</p>
+
+  <!-- Tabs -->
+  <div class="auth-tabs">
+    <button class="auth-tab active" onclick="switchAuthTab('login')">Sign In</button>
+    <button class="auth-tab" onclick="switchAuthTab('signup')">Create Account</button>
+  </div>
+
+  <!-- Login Card -->
+  <div class="auth-card active" id="login-card">
+    <label>WhatsApp Number</label>
+    <input type="tel" id="login-phone" placeholder="e.g. 01XXXXXXXXX" autocomplete="tel">
+    <label>Password</label>
+    <input type="password" id="login-pass" placeholder="Enter your password">
+    <button class="btn-primary" id="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="err-msg" id="login-err">❌ Invalid phone or password. Try again.</div>
+  </div>
+
+  <!-- Signup Card -->
+  <div class="auth-card" id="signup-card">
+    <label>WhatsApp Number</label>
+    <input type="tel" id="reg-phone" placeholder="e.g. 01XXXXXXXXX" autocomplete="tel">
+    <label>Choose a Password</label>
+    <input type="password" id="reg-pass" placeholder="Min 6 characters">
+    <label>Confirm Password</label>
+    <input type="password" id="reg-pass2" placeholder="Repeat password">
+    <button class="btn-primary" id="reg-btn" onclick="doRegister()">Create Account</button>
+    <div class="err-msg" id="reg-err">Something went wrong.</div>
+    <div class="success-msg" id="reg-ok">✅ Account created! You can now sign in.</div>
+  </div>
+</div>
+
+<!-- APP SCREEN -->
+<div id="app-screen">
+  <div class="topbar" id="topbar">
+    <span class="topbar-title">📦 Collection Hub</span>
+    <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+  </div>
+
+  <div style="padding: 20px 20px 0;">
+    <div class="user-chip" id="user-chip">👤 Loading...</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Your Location</div>
+    <div class="loc-grid">
+      <div class="loc-card" onclick="selectLocation('A')">
+        <span class="loc-letter">A</span>
+        <div class="loc-name">Location A</div>
+        <div class="check-badge">✓</div>
+      </div>
+      <div class="loc-card" onclick="selectLocation('B')">
+        <span class="loc-letter">B</span>
+        <div class="loc-name">Location B</div>
+        <div class="check-badge">✓</div>
+      </div>
+      <div class="loc-card" onclick="selectLocation('C')">
+        <span class="loc-letter">C</span>
+        <div class="loc-name">Location C</div>
+        <div class="check-badge">✓</div>
+      </div>
+    </div>
+    <button class="save-loc-btn" onclick="saveLocation()">💾 Save Location</button>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Push Notifications</div>
+    <div class="status-card">
+      <div class="status-icon" id="notif-icon">🔔</div>
+      <div class="status-info">
+        <div class="status-title" id="notif-title">Enable Notifications</div>
+        <div class="status-desc" id="notif-desc">Get alerted when collection is received</div>
+      </div>
+      <button class="notif-toggle" id="notif-btn" onclick="toggleNotifications()">Enable</button>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section">
+    <div class="section-title">Recent Notifications</div>
+    <div class="notif-feed" id="notif-feed">
+      <div class="empty-feed">
+        <div class="big-icon">📭</div>
+        No notifications yet.<br>You'll see alerts here when your collection arrives.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK (modular via CDN) -->
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getMessaging, getToken, onMessage } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js';
+
+const SUPABASE_URL = 'https://nkdowbciphpvuuhxxbve.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rZG93YmNpcGhwdnV1aHh4YnZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1MzA1NDYsImV4cCI6MjA5MzEwNjU0Nn0.Me6F5W2FXR35sRk0i_4qeSK_MeTbANhW4c4845RoGbc';
+const VAPID_KEY = 'BP3sys2kgnk-T8u78mPrEMgJxNX519Uc0Vjr9U7b_0vpQ2Dhf5mHkRiDAY_IHQFye6u5U45GOpiQuZlecbpQmv4';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyB4F92z_HvUTf8D0FHcEhbnfpTCAopRC-c",
+  authDomain: "notification-489f5.firebaseapp.com",
+  projectId: "notification-489f5",
+  storageBucket: "notification-489f5.firebasestorage.app",
+  messagingSenderId: "1090055760094",
+  appId: "1:1090055760094:web:6782ed02e715aedbc2ba4f"
+};
+
+let fbApp, messaging;
+let currentUser = null;
+let selectedLoc = null;
+let deferredPrompt = null;
+
+// PWA Install
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('install-bar').style.display = 'flex';
+});
+window.addEventListener('appinstalled', () => {
+  document.getElementById('install-bar').style.display = 'none';
+});
+document.getElementById('install-btn').onclick = async () => {
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') document.getElementById('install-bar').style.display = 'none';
+    deferredPrompt = null;
+  }
+};
+document.getElementById('close-install').onclick = () => {
+  document.getElementById('install-bar').style.display = 'none';
+};
+
+// Helper: Supabase fetch
+async function sbFetch(path, opts = {}) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    headers: {
+      'apikey': SUPABASE_ANON,
+      'Authorization': 'Bearer ' + SUPABASE_ANON,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation',
+      ...opts.headers
+    },
+    ...opts
+  });
+  const data = await res.json();
+  return { ok: res.ok, data, status: res.status };
+}
+
+function showToast(msg, isErr = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  setTimeout(() => { t.className = 'toast'; }, 2800);
+}
+
+// ----- AUTH TAB SWITCH -----
+window.switchAuthTab = function(tab) {
+  document.querySelectorAll('.auth-tab').forEach((el, i) => {
+    el.classList.toggle('active', (i === 0 ? 'login' : 'signup') === tab);
+  });
+  document.getElementById('login-card').classList.toggle('active', tab === 'login');
+  document.getElementById('signup-card').classList.toggle('active', tab === 'signup');
+};
+
+// ----- REGISTER -----
+window.doRegister = async function() {
+  const phone = document.getElementById('reg-phone').value.trim();
+  const pass = document.getElementById('reg-pass').value.trim();
+  const pass2 = document.getElementById('reg-pass2').value.trim();
+  const errEl = document.getElementById('reg-err');
+  const okEl = document.getElementById('reg-ok');
+  errEl.style.display = 'none'; okEl.style.display = 'none';
+
+  if (!phone || !pass) { errEl.textContent = '❌ Enter phone and password.'; errEl.style.display = 'block'; return; }
+  if (pass.length < 6) { errEl.textContent = '❌ Password must be at least 6 characters.'; errEl.style.display = 'block'; return; }
+  if (pass !== pass2) { errEl.textContent = '❌ Passwords do not match.'; errEl.style.display = 'block'; return; }
+
+  const btn = document.getElementById('reg-btn');
+  btn.disabled = true; btn.textContent = 'Creating...';
+
+  // Check if phone already exists
+  const { data: existing } = await sbFetch(`users?phone=eq.${encodeURIComponent(phone)}&select=id`);
+  if (existing && existing.length) {
+    errEl.textContent = '❌ This phone number is already registered.';
+    errEl.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Create Account';
+    return;
+  }
+
+  const { ok } = await sbFetch('users', {
+    method: 'POST',
+    body: JSON.stringify({ phone, password: pass })
+  });
+
+  btn.disabled = false; btn.textContent = 'Create Account';
+
+  if (ok) {
+    okEl.style.display = 'block';
+    // Auto-fill login tab
+    document.getElementById('login-phone').value = phone;
+    document.getElementById('login-pass').value = pass;
+    setTimeout(() => switchAuthTab('login'), 1800);
+  } else {
+    errEl.textContent = '❌ Could not create account. Try again.';
+    errEl.style.display = 'block';
+  }
+};
+
+// ----- LOGIN -----
+window.doLogin = async function() {
+  const phone = document.getElementById('login-phone').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
+  if (!phone || !pass) { showToast('Enter phone & password', true); return; }
+
+  const btn = document.getElementById('login-btn');
+  btn.disabled = true; btn.textContent = 'Signing in...';
+
+  const { ok, data } = await sbFetch(`users?phone=eq.${encodeURIComponent(phone)}&password=eq.${encodeURIComponent(pass)}&select=*`);
+  btn.disabled = false; btn.textContent = 'Sign In';
+
+  if (!ok || !data.length) {
+    document.getElementById('login-err').style.display = 'block';
+    return;
+  }
+  document.getElementById('login-err').style.display = 'none';
+  currentUser = data[0];
+  localStorage.setItem('ch_user', JSON.stringify(currentUser));
+  showApp();
+};
+
+window.doLogout = function() {
+  currentUser = null;
+  localStorage.removeItem('ch_user');
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app-screen').style.display = 'none';
+};
+
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+  document.getElementById('user-chip').textContent = '📱 ' + currentUser.phone;
+
+  if (currentUser.location) {
+    selectLocation(currentUser.location, false);
+  }
+  updateNotifUI();
+  loadNotifications();
+  initFirebase();
+}
+
+// ----- LOCATION -----
+window.selectLocation = function(loc, highlight = true) {
+  selectedLoc = loc;
+  document.querySelectorAll('.loc-card').forEach(c => c.classList.remove('selected'));
+  const cards = document.querySelectorAll('.loc-card');
+  const map = { A: 0, B: 1, C: 2 };
+  if (map[loc] !== undefined) cards[map[loc]].classList.add('selected');
+};
+
+window.saveLocation = async function() {
+  if (!selectedLoc) { showToast('Pick a location first', true); return; }
+  const { ok } = await sbFetch(`users?id=eq.${currentUser.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ location: selectedLoc })
+  });
+  if (ok) {
+    currentUser.location = selectedLoc;
+    localStorage.setItem('ch_user', JSON.stringify(currentUser));
+    showToast('✅ Location saved: ' + selectedLoc);
+    loadNotifications();
+  } else {
+    showToast('Failed to save location', true);
+  }
+};
+
+// ----- FIREBASE / NOTIFICATIONS -----
+async function initFirebase() {
+  try {
+    fbApp = initializeApp(firebaseConfig);
+    messaging = getMessaging(fbApp);
+
+    onMessage(messaging, (payload) => {
+      const { title, body } = payload.notification || {};
+      showToast('🔔 ' + (title || 'New notification'));
+      addNotifToFeed(title, body, new Date());
+    });
+  } catch (e) {
+    console.log('Firebase init error:', e);
+  }
+}
+
+window.toggleNotifications = async function() {
+  if (!messaging) { showToast('Please wait...', true); return; }
+
+  const perm = Notification.permission;
+  if (perm === 'denied') {
+    showToast('Notifications blocked in browser settings', true);
+    return;
+  }
+
+  if (perm !== 'granted') {
+    const result = await Notification.requestPermission();
+    if (result !== 'granted') { showToast('Permission denied', true); return; }
+  }
+
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: reg });
+    if (!token) { showToast('Could not get token', true); return; }
+
+    await sbFetch(`users?id=eq.${currentUser.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ fcm_token: token })
+    });
+    currentUser.fcm_token = token;
+    localStorage.setItem('ch_user', JSON.stringify(currentUser));
+    showToast('✅ Notifications enabled!');
+    updateNotifUI(true);
+  } catch (e) {
+    showToast('Error: ' + e.message, true);
+  }
+};
+
+function updateNotifUI(active) {
+  const isActive = active !== undefined ? active : !!currentUser?.fcm_token;
+  const icon = document.getElementById('notif-icon');
+  const title = document.getElementById('notif-title');
+  const desc = document.getElementById('notif-desc');
+  const btn = document.getElementById('notif-btn');
+
+  if (isActive) {
+    icon.textContent = '🔔';
+    title.textContent = 'Notifications Active';
+    desc.textContent = 'You\'ll be alerted when collection arrives';
+    btn.textContent = 'Enabled';
+    btn.classList.add('active');
+  } else {
+    icon.textContent = '🔕';
+    title.textContent = 'Notifications Off';
+    desc.textContent = 'Tap to enable push notifications';
+    btn.textContent = 'Enable';
+    btn.classList.remove('active');
+  }
+}
+
+// ----- NOTIFICATION FEED -----
+async function loadNotifications() {
+  if (!currentUser?.location) return;
+  const { ok, data } = await sbFetch(`notifications?location=eq.${currentUser.location}&order=created_at.desc&limit=20`);
+  if (!ok || !data.length) return;
+
+  const feed = document.getElementById('notif-feed');
+  feed.innerHTML = '';
+  data.forEach(n => {
+    addNotifToFeed(n.title, n.body, new Date(n.created_at), false);
+  });
+}
+
+function addNotifToFeed(title, body, date, prepend = true) {
+  const feed = document.getElementById('notif-feed');
+  const emptyEl = feed.querySelector('.empty-feed');
+  if (emptyEl) emptyEl.remove();
+
+  const item = document.createElement('div');
+  item.className = 'notif-item';
+  item.innerHTML = `
+    <div class="notif-dot"></div>
+    <div>
+      <div class="notif-text"><strong>${title || 'Collection Update'}</strong><br>${body || ''}</div>
+      <div class="notif-time">${formatTime(date)}</div>
+    </div>
+  `;
+  if (prepend) feed.prepend(item);
+  else feed.appendChild(item);
+}
+
+function formatTime(d) {
+  return d.toLocaleString('en-BD', { hour: '2-digit', minute: '2-digit', month: 'short', day: 'numeric' });
+}
+
+// ----- BOOT -----
+function boot() {
+  const saved = localStorage.getItem('ch_user');
+  if (saved) {
+    currentUser = JSON.parse(saved);
+    showApp();
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(console.log);
+  }
+}
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Collection Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f18;
+    --surface: #101720;
+    --border: #1a2a3a;
+    --accent: #00c9a7;
+    --accent2: #0084ff;
+    --red: #ff4757;
+    --yellow: #ffd32a;
+    --text: #e0ecf8;
+    --muted: #4a6a88;
+    --card: #131e2b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Sora', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ---- LOGIN ---- */
+  #admin-login {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 100vh; gap: 0;
+  }
+  .admin-logo {
+    font-size: 40px; margin-bottom: 12px;
+    filter: drop-shadow(0 0 20px rgba(0,201,167,0.4));
+  }
+  h1.admin-brand { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .admin-sub { color: var(--muted); font-size: 12px; margin-bottom: 36px; font-family: 'JetBrains Mono', monospace; }
+  .admin-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 32px 28px; width: 100%; max-width: 360px;
+  }
+  label { display: block; font-size: 10px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 8px; }
+  input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 15px; color: var(--text);
+    font-family: 'Sora', sans-serif; font-size: 14px;
+    transition: border-color 0.2s; margin-bottom: 16px;
+  }
+  input:focus { outline: none; border-color: var(--accent); }
+  .btn-primary {
+    width: 100%; padding: 13px; border: none; border-radius: 10px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #fff; font-family: 'Sora', sans-serif;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .err-msg {
+    background: rgba(255,71,87,0.1); border: 1px solid rgba(255,71,87,0.3);
+    border-radius: 8px; padding: 9px 13px; color: #ff8a96;
+    font-size: 12px; margin-top: 12px; display: none;
+  }
+
+  /* ---- ADMIN PANEL ---- */
+  #admin-panel { display: none; }
+
+  .sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; width: 220px;
+    background: var(--surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; padding: 24px 0;
+    z-index: 100;
+  }
+  .sb-logo { padding: 0 24px 24px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+  .sb-logo .icon { font-size: 24px; margin-bottom: 4px; display: block; }
+  .sb-logo .name { font-size: 15px; font-weight: 700; }
+  .sb-logo .role { font-size: 10px; color: var(--accent); font-family: 'JetBrains Mono', monospace; text-transform: uppercase; }
+
+  .sb-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 24px; font-size: 13px; color: var(--muted);
+    cursor: pointer; transition: all 0.15s; border-left: 3px solid transparent;
+  }
+  .sb-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .sb-item.active { color: var(--accent); border-left-color: var(--accent); background: rgba(0,201,167,0.07); }
+  .sb-item .icon { font-size: 16px; }
+
+  .sb-logout {
+    margin-top: auto; padding: 0 24px;
+  }
+  .sb-logout button {
+    width: 100%; padding: 10px; background: transparent;
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--muted); font-family: 'Sora', sans-serif;
+    font-size: 12px; cursor: pointer; transition: all 0.2s;
+  }
+  .sb-logout button:hover { border-color: var(--red); color: var(--red); }
+
+  .main-content { margin-left: 220px; padding: 32px; min-height: 100vh; }
+
+  .page-header { margin-bottom: 28px; }
+  .page-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .page-sub { font-size: 13px; color: var(--muted); }
+
+  /* Stats Row */
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+  }
+  .stat-loc {
+    font-size: 30px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); margin: 4px 0 10px; font-weight: 600; text-transform: uppercase; }
+  .stat-count { font-size: 22px; font-weight: 700; }
+  .stat-sub { font-size: 11px; color: var(--muted); }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 100px; font-size: 10px; font-weight: 700;
+    margin-top: 8px;
+  }
+  .badge-off { background: rgba(255,71,87,0.1); color: var(--red); border: 1px solid rgba(255,71,87,0.2); }
+  .badge-on { background: rgba(0,201,167,0.1); color: var(--accent); border: 1px solid rgba(0,201,167,0.2); }
+
+  /* Notify Panel */
+  .notify-panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; margin-bottom: 24px;
+  }
+  .panel-title { font-size: 14px; font-weight: 700; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+
+  .loc-toggle-row { display: flex; gap: 10px; margin-bottom: 18px; }
+  .loc-toggle {
+    flex: 1; padding: 14px; border: 2px solid var(--border);
+    border-radius: 12px; background: var(--bg); cursor: pointer;
+    text-align: center; transition: all 0.2s; font-family: 'Sora', sans-serif;
+  }
+  .loc-toggle:hover { border-color: var(--muted); }
+  .loc-toggle.active { border-color: var(--accent); background: rgba(0,201,167,0.08); }
+  .loc-toggle .lt-letter {
+    font-size: 22px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+    color: var(--accent); display: block;
+  }
+  .loc-toggle .lt-sub { font-size: 10px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .loc-toggle.active .lt-sub { color: var(--accent); }
+
+  .notif-form { display: grid; gap: 14px; }
+  .notif-form input, .notif-form textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 15px; color: var(--text);
+    font-family: 'Sora', sans-serif; font-size: 14px; resize: none;
+    margin-bottom: 0;
+  }
+  .notif-form textarea { height: 80px; }
+  .notif-form input:focus, .notif-form textarea:focus { outline: none; border-color: var(--accent); }
+
+  .send-btn {
+    padding: 13px 28px; border: none; border-radius: 10px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #fff; font-family: 'Sora', sans-serif;
+    font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .send-btn:hover:not(:disabled) { opacity: 0.9; }
+
+  /* Users Table */
+  .users-panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; margin-bottom: 24px;
+  }
+  .users-header {
+    padding: 18px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .users-title { font-size: 14px; font-weight: 700; }
+  .refresh-btn {
+    background: transparent; border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 12px; color: var(--muted); font-size: 12px; cursor: pointer;
+    font-family: 'Sora', sans-serif;
+  }
+  .refresh-btn:hover { color: var(--text); }
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 10px 16px; text-align: left; font-size: 10px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px; background: var(--bg); }
+  td { padding: 12px 16px; font-size: 13px; border-top: 1px solid var(--border); }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .loc-pill {
+    display: inline-block; padding: 2px 10px; border-radius: 100px;
+    font-size: 11px; font-weight: 700; font-family: 'JetBrains Mono', monospace;
+  }
+  .loc-A { background: rgba(0,201,167,0.15); color: var(--accent); }
+  .loc-B { background: rgba(0,132,255,0.15); color: var(--accent2); }
+  .loc-C { background: rgba(255,211,42,0.15); color: var(--yellow); }
+  .token-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+  .token-yes { background: var(--accent); }
+  .token-no { background: var(--red); }
+
+  /* Notification History */
+  .history-panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+  }
+
+  /* Responsive sidebar collapse for small screens */
+  @media (max-width: 700px) {
+    .sidebar { width: 60px; }
+    .sb-logo .name, .sb-logo .role, .sb-item span, .sb-logout { display: none; }
+    .sb-item { justify-content: center; padding: 14px; }
+    .main-content { margin-left: 60px; padding: 20px 14px; }
+    .stats-row { grid-template-columns: repeat(3,1fr); gap: 8px; }
+  }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--accent); color: #0a0f18; font-weight: 700;
+    padding: 12px 24px; border-radius: 100px; font-size: 13px; z-index: 9999;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.err { background: var(--red); color: #fff; }
+
+  .loading-row td { text-align: center; color: var(--muted); padding: 24px; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ADMIN LOGIN -->
+<div id="admin-login">
+  <div class="admin-logo">🛡️</div>
+  <h1 class="admin-brand">Admin Panel</h1>
+  <p class="admin-sub">Collection Hub // Restricted Access</p>
+  <div class="admin-card">
+    <label>Username</label>
+    <input type="text" id="a-user" placeholder="admin username">
+    <label>Password</label>
+    <input type="password" id="a-pass" placeholder="admin password" onkeydown="if(event.key==='Enter')adminLogin()">
+    <button class="btn-primary" onclick="adminLogin()">Access Admin Panel</button>
+    <div class="err-msg" id="a-err">Wrong credentials.</div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="admin-panel">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sb-logo">
+      <span class="icon">📦</span>
+      <div class="name">Collection Hub</div>
+      <div class="role">Admin</div>
+    </div>
+    <div class="sb-item active" onclick="showTab('dashboard')">
+      <span class="icon">📊</span><span>Dashboard</span>
+    </div>
+    <div class="sb-item" onclick="showTab('notify')">
+      <span class="icon">🔔</span><span>Send Notification</span>
+    </div>
+    <div class="sb-item" onclick="showTab('users')">
+      <span class="icon">👥</span><span>Users</span>
+    </div>
+    <div class="sb-item" onclick="showTab('history')">
+      <span class="icon">📜</span><span>History</span>
+    </div>
+    <div class="sb-logout">
+      <button onclick="adminLogout()">🚪 Sign Out</button>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main-content">
+
+    <!-- Dashboard Tab -->
+    <div id="tab-dashboard">
+      <div class="page-header">
+        <div class="page-title">Dashboard</div>
+        <div class="page-sub">Overview of all locations and users</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-loc">A</div>
+          <div class="stat-label">Location A</div>
+          <div class="stat-count" id="count-A">—</div>
+          <div class="stat-sub">registered users</div>
+          <div class="status-badge badge-off" id="status-A">⬤ No recent alert</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-loc">B</div>
+          <div class="stat-label">Location B</div>
+          <div class="stat-count" id="count-B">—</div>
+          <div class="stat-sub">registered users</div>
+          <div class="status-badge badge-off" id="status-B">⬤ No recent alert</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-loc">C</div>
+          <div class="stat-label">Location C</div>
+          <div class="stat-count" id="count-C">—</div>
+          <div class="stat-sub">registered users</div>
+          <div class="status-badge badge-off" id="status-C">⬤ No recent alert</div>
+        </div>
+      </div>
+
+      <!-- Quick send from dashboard -->
+      <div class="notify-panel">
+        <div class="panel-title">🚀 Quick Send — Collection Received</div>
+        <div class="loc-toggle-row">
+          <div class="loc-toggle" onclick="toggleLoc('A')">
+            <span class="lt-letter">A</span>
+            <div class="lt-sub">Location A</div>
+          </div>
+          <div class="loc-toggle" onclick="toggleLoc('B')">
+            <span class="lt-letter">B</span>
+            <div class="lt-sub">Location B</div>
+          </div>
+          <div class="loc-toggle" onclick="toggleLoc('C')">
+            <span class="lt-letter">C</span>
+            <div class="lt-sub">Location C</div>
+          </div>
+        </div>
+        <div class="notif-form">
+          <input type="text" id="notif-title-inp" placeholder="Title (e.g. Collection Received 📦)" value="📦 Collection Received!">
+          <textarea id="notif-body-inp" placeholder="Message body...">Your collection has arrived at the location. Please collect at your earliest convenience.</textarea>
+          <div>
+            <button class="send-btn" id="send-btn" onclick="sendNotification()">Send Notification →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notify Tab (same content) -->
+    <div id="tab-notify" style="display:none">
+      <div class="page-header">
+        <div class="page-title">Send Notification</div>
+        <div class="page-sub">Push alerts to users by location</div>
+      </div>
+      <div class="notify-panel">
+        <div class="panel-title">🔔 Compose Notification</div>
+        <div class="loc-toggle-row">
+          <div class="loc-toggle" onclick="toggleLoc('A')">
+            <span class="lt-letter">A</span><div class="lt-sub">Location A</div>
+          </div>
+          <div class="loc-toggle" onclick="toggleLoc('B')">
+            <span class="lt-letter">B</span><div class="lt-sub">Location B</div>
+          </div>
+          <div class="loc-toggle" onclick="toggleLoc('C')">
+            <span class="lt-letter">C</span><div class="lt-sub">Location C</div>
+          </div>
+        </div>
+        <div class="notif-form">
+          <input type="text" id="notif-title-inp2" placeholder="Title" value="📦 Collection Received!">
+          <textarea id="notif-body-inp2" placeholder="Message...">Your collection has arrived at the location. Please collect at your earliest convenience.</textarea>
+          <div><button class="send-btn" onclick="sendNotification2()">Send Notification →</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Users Tab -->
+    <div id="tab-users" style="display:none">
+      <div class="page-header">
+        <div class="page-title">Users</div>
+        <div class="page-sub">All registered users</div>
+      </div>
+      <div class="users-panel">
+        <div class="users-header">
+          <div class="users-title">📋 User Registry</div>
+          <button class="refresh-btn" onclick="loadUsers()">↻ Refresh</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Phone</th>
+              <th>Location</th>
+              <th>Notifications</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody">
+            <tr class="loading-row"><td colspan="4">Loading users...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- History Tab -->
+    <div id="tab-history" style="display:none">
+      <div class="page-header">
+        <div class="page-title">Notification History</div>
+        <div class="page-sub">All sent notifications</div>
+      </div>
+      <div class="history-panel">
+        <div class="users-header">
+          <div class="users-title">📜 Sent Alerts</div>
+          <button class="refresh-btn" onclick="loadHistory()">↻ Refresh</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Location</th>
+              <th>Title</th>
+              <th>Message</th>
+              <th>Sent At</th>
+            </tr>
+          </thead>
+          <tbody id="history-tbody">
+            <tr class="loading-row"><td colspan="4">Loading history...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://nkdowbciphpvuuhxxbve.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rZG93YmNpcGhwdnV1aHh4YnZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1MzA1NDYsImV4cCI6MjA5MzEwNjU0Nn0.Me6F5W2FXR35sRk0i_4qeSK_MeTbANhW4c4845RoGbc';
+
+// ADMIN CREDENTIALS (hardcoded, client-side only)
+const ADMIN_USER = 'rayhan';
+const ADMIN_PASS = 'milliondollar';
+
+let selectedLocations = [];
+
+function showToast(msg, isErr = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+async function sbFetch(path, opts = {}) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + path, {
+    headers: {
+      'apikey': SUPABASE_ANON,
+      'Authorization': 'Bearer ' + SUPABASE_ANON,
+      'Content-Type': 'application/json',
+      'Prefer': 'return=representation',
+      ...opts.headers
+    },
+    ...opts
+  });
+  const text = await res.text();
+  try { return { ok: res.ok, data: JSON.parse(text), status: res.status }; }
+  catch { return { ok: res.ok, data: text, status: res.status }; }
+}
+
+// ---- LOGIN ----
+function adminLogin() {
+  const u = document.getElementById('a-user').value.trim();
+  const p = document.getElementById('a-pass').value.trim();
+  if (u === ADMIN_USER && p === ADMIN_PASS) {
+    document.getElementById('admin-login').style.display = 'none';
+    document.getElementById('admin-panel').style.display = 'block';
+    loadDashboard();
+    loadUsers();
+  } else {
+    document.getElementById('a-err').style.display = 'block';
+  }
+}
+function adminLogout() {
+  document.getElementById('admin-login').style.display = 'flex';
+  document.getElementById('admin-panel').style.display = 'none';
+}
+
+// ---- TABS ----
+function showTab(name) {
+  ['dashboard','notify','users','history'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.sb-item').forEach((el, i) => {
+    el.classList.toggle('active', ['dashboard','notify','users','history'][i] === name);
+  });
+  if (name === 'users') loadUsers();
+  if (name === 'history') loadHistory();
+}
+
+// ---- LOCATION TOGGLE ----
+function toggleLoc(loc) {
+  const idx = selectedLocations.indexOf(loc);
+  if (idx === -1) selectedLocations.push(loc);
+  else selectedLocations.splice(idx, 1);
+  // Update all toggle buttons
+  document.querySelectorAll('.loc-toggle').forEach(el => {
+    const letter = el.querySelector('.lt-letter').textContent;
+    el.classList.toggle('active', selectedLocations.includes(letter));
+  });
+}
+
+// ---- DASHBOARD ----
+async function loadDashboard() {
+  for (const loc of ['A', 'B', 'C']) {
+    const { data } = await sbFetch(`users?location=eq.${loc}&select=id,fcm_token`);
+    if (Array.isArray(data)) {
+      document.getElementById('count-' + loc).textContent = data.length;
+    }
+  }
+  // Check last notification per location
+  for (const loc of ['A', 'B', 'C']) {
+    const { data } = await sbFetch(`notifications?location=eq.${loc}&order=created_at.desc&limit=1`);
+    if (Array.isArray(data) && data.length) {
+      const d = new Date(data[0].created_at);
+      const el = document.getElementById('status-' + loc);
+      el.textContent = '⬤ Last: ' + d.toLocaleString('en-BD', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      el.className = 'status-badge badge-on';
+    }
+  }
+}
+
+// ---- SEND NOTIFICATION ----
+async function sendNotification() {
+  const title = document.getElementById('notif-title-inp').value.trim();
+  const body = document.getElementById('notif-body-inp').value.trim();
+  await _sendNotif(title, body);
+}
+async function sendNotification2() {
+  const title = document.getElementById('notif-title-inp2').value.trim();
+  const body = document.getElementById('notif-body-inp2').value.trim();
+  await _sendNotif(title, body);
+}
+
+async function _sendNotif(title, body) {
+  if (!selectedLocations.length) { showToast('Select at least one location', true); return; }
+  if (!title) { showToast('Enter a title', true); return; }
+
+  const btn = document.getElementById('send-btn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+
+  let successCount = 0;
+  for (const loc of selectedLocations) {
+    try {
+      // 1. Save notification record
+      await sbFetch('notifications', {
+        method: 'POST',
+        body: JSON.stringify({ location: loc, title, body })
+      });
+
+      // 2. Call Supabase Edge Function to send FCM push
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/send-notification`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + SUPABASE_ANON
+        },
+        body: JSON.stringify({ location: loc, title, body })
+      });
+
+      if (res.ok) successCount++;
+      else {
+        const err = await res.text();
+        console.error('Edge fn error:', err);
+      }
+    } catch (e) {
+      console.error('Send error:', e);
+    }
+  }
+
+  if (btn) { btn.disabled = false; btn.textContent = 'Send Notification →'; }
+
+  if (successCount > 0) {
+    showToast(`✅ Notification sent to Location${selectedLocations.length > 1 ? 's' : ''}: ${selectedLocations.join(', ')}`);
+    // Update status badges
+    selectedLocations.forEach(loc => {
+      const el = document.getElementById('status-' + loc);
+      if (el) { el.textContent = '⬤ Just sent'; el.className = 'status-badge badge-on'; }
+    });
+  } else {
+    showToast('Failed to send. Check Edge Function setup.', true);
+  }
+}
+
+// ---- USERS ----
+async function loadUsers() {
+  const { ok, data } = await sbFetch('users?select=phone,location,fcm_token,created_at&order=created_at.desc');
+  const tbody = document.getElementById('users-tbody');
+  if (!ok || !Array.isArray(data)) {
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="4">Error loading users</td></tr>';
+    return;
+  }
+  if (!data.length) {
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="4">No users yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(u => `
+    <tr>
+      <td><span style="font-family:JetBrains Mono,monospace;font-size:13px">${u.phone || '—'}</span></td>
+      <td>${u.location ? `<span class="loc-pill loc-${u.location}">${u.location}</span>` : '<span style="color:var(--muted)">—</span>'}</td>
+      <td>
+        <span class="token-dot ${u.fcm_token ? 'token-yes' : 'token-no'}"></span>
+        ${u.fcm_token ? 'Enabled' : 'Not enabled'}
+      </td>
+      <td style="color:var(--muted);font-size:12px">${u.created_at ? new Date(u.created_at).toLocaleDateString('en-BD') : '—'}</td>
+    </tr>
+  `).join('');
+}
+
+// ---- HISTORY ----
+async function loadHistory() {
+  const { ok, data } = await sbFetch('notifications?order=created_at.desc&limit=50');
+  const tbody = document.getElementById('history-tbody');
+  if (!ok || !Array.isArray(data)) {
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="4">Error loading history</td></tr>';
+    return;
+  }
+  if (!data.length) {
+    tbody.innerHTML = '<tr class="loading-row"><td colspan="4">No notifications sent yet</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map(n => `
+    <tr>
+      <td><span class="loc-pill loc-${n.location}">${n.location}</span></td>
+      <td style="font-weight:600;font-size:13px">${n.title || '—'}</td>
+      <td style="color:var(--muted);font-size:12px;max-width:220px">${n.body || '—'}</td>
+      <td style="color:var(--muted);font-size:12px;font-family:JetBrains Mono,monospace">${new Date(n.created_at).toLocaleString('en-BD',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td>
+    </tr>
+  `).join('');
+}
+</script>
+</body>
+</html>
